@@ -1,6 +1,9 @@
 import multer from 'multer';
+import dotenv from 'dotenv';
 import { v2 as cloudinary } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
+
+dotenv.config();
 
 // Configure Cloudinary
 cloudinary.config({
@@ -35,5 +38,11 @@ const upload = multer({
     cb(null, true);
   }
 });
+
+export const isCloudinaryConfigured = () => Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET
+);
 
 export { upload, cloudinary };

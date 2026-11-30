@@ -11,10 +11,26 @@ router.post('/signup', async (req, res) => {
   const { firstName, lastName, username, email, password } = req.body;
 
   try {
-    // Check if the user already exists
-    const existingUser = await User.findOne({ email });
+    const normalizedEmail = email?.trim();
+    const normalizedUsername = username?.trim();
+
+    if (!firstName?.trim() || !lastName?.trim() || !normalizedUsername || !normalizedEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'All signup fields are required'
+      });
+    }
+
+    const existingUser = await User.findOne({
+      $or: [{ email: normalizedEmail }, { username: normalizedUsername }]
+    }).collation({ locale: 'en', strength: 2 });
+
     if (existingUser) {
-      return res.status(400).json({ message: 'User already exists' });
+      const emailExists = existingUser.email.toLowerCase() === normalizedEmail.toLowerCase();
+      return res.status(400).json({
+        success: false,
+        message: emailExists ? 'Email already exists' : 'Username already exists'
+      });
     }
 
     // Hash the password
@@ -47,17 +63,28 @@ router.post('/signup', async (req, res) => {
 
 // Login endpoint
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-  
+  const identifier = (req.body.identifier || req.body.email || req.body.username || '').trim();
+  const { password } = req.body;
+
   try {
-    console.log('🔍 Login attempt for:', email);
-    
-    const user = await User.findOne({ email });
-    if (!user) {
-      console.log('❌ User not found:', email);
+    console.log('🔍 Login attempt for:', identifier);
+
+    if (!identifier || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Email/username and password are required'
+      });
+    }
+
+    const user = await User.findOne({
+      $or: [{ email: identifier }, { username: identifier }]
+    }).collation({ locale: 'en', strength: 2 });
+
+    if (!user) {
+      console.log('❌ User not found:', identifier);
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid email/username or password',
       });
     }
 
@@ -65,10 +92,10 @@ router.post('/login', async (req, res) => {
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      console.log('❌ Password mismatch for:', email);
+      console.log('❌ Password mismatch for:', identifier);
       return res.status(400).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid email/username or password',
       });
     }
 

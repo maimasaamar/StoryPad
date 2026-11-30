@@ -1,24 +1,53 @@
 import express from 'express';
+import jwt from 'jsonwebtoken';
 import { Story } from '../models/Story.js';
 import { User } from '../models/User.js';
-import { authenticateToken } from '../middleware/auth.js';
-import { upload, cloudinary } from '../config/upload.js';
-
+import { authenticateToken, SECRET_KEY } from '../middleware/auth.js';
+import { canEditStory } from '../utils/storyPermissions.js';
+import { upload, cloudinary, isCloudinaryConfigured } from '../config/upload.js';
+import multer from 'multer';
+const parseStoryForm = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }
+}).single('cover');
 const router = express.Router();
 
 // Default cover endpoint
 router.get('/default-cover', (req, res) => {
-  const defaultCoverUrl = process.env.DEFAULT_COVER_URL || 'https://via.placeholder.com/400x600/cccccc/ffffff?text=No+Cover';
-  res.redirect(defaultCoverUrl);
+  const configuredUrl = process.env.DEFAULT_COVER_URL;
+  const isSafeHttpUrl = configuredUrl && /^https?:\/\//i.test(configuredUrl);
+
+  if (isSafeHttpUrl) {
+    return res.redirect(configuredUrl);
+  }
+
+  const fallbackSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+      <rect width="400" height="600" fill="#e2e8f0"/>
+      <circle cx="200" cy="230" r="76" fill="#cbd5e1"/>
+      <path d="M110 390h180M140 420h120" stroke="#94a3b8" stroke-width="18" stroke-linecap="round"/>
+      <text x="200" y="520" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#475569">StoryPad</text>
+    </svg>
+  `.trim();
+
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.send(fallbackSvg);
 });
 
 // Create story
 router.post('/', authenticateToken, upload.single('cover'), async (req, res) => {
   try {
+    if (req.file) {
+  return res.status(400).json({
+    success: false,
+    message: 'Image uploads are temporarily unavailable'
+  });
+}
     console.log('📝 Received new story request');
     
     const { title, description, category, language } = req.body;
-    const coverImage = req.file ? req.file.path : process.env.DEFAULT_COVER_URL;
+    const coverImage = null;
 
     if (!title || !description || !Array.isArray(JSON.parse(category)) || JSON.parse(category).length === 0 || !language) {
       return res.status(400).json({ 
@@ -156,62 +185,47 @@ router.get('/:id', async (req, res) => {
     }
 
     // If story has published chapters, allow public access
-    const hasPublishedChapters = story.chapters.some(ch => ch.published);
-    
-    if (hasPublishedChapters) {
-      // Return only published chapters for public access
-      const publicStory = {
-        ...story.toObject(),
-        chapters: story.chapters.filter(ch => ch.published)
-      };
-      
-      return res.json({
-        success: true,
-        story: publicStory
-      });
-    }
-
-    // If no published chapters, require authentication
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 
-    if (!token) {
-      return res.status(403).json({ 
-        success: false,
-        message: 'This story has no published content' 
-      });
-    }
+    // Authenticated owners and collaborators receive the complete editor copy
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, SECRET_KEY);
+        const isOwner = story.author && story.author._id.toString() === decoded.id;
+        const isCollaborator = story.collaborators && story.collaborators.some(
+          collab => collab.user && collab.user._id.toString() === decoded.id
+        );
 
-    // Verify token and check access for unpublished content
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = decoded;
-
-      // Check if user has access (owner or collaborator)
-      const isOwner = story.author && story.author._id.toString() === req.user.id;
-      const isCollaborator = story.collaborators && story.collaborators.some(
-        collab => collab.user && collab.user._id.toString() === req.user.id
-      );
-
-      if (!isOwner && !isCollaborator) {
-        return res.status(403).json({ 
-          success: false,
-          message: 'Access denied' 
-        });
+        if (isOwner || isCollaborator) {
+          return res.json({
+            success: true,
+            story
+          });
+        }
+      } catch (jwtError) {
+        // Continue to public access filtering below
       }
+    }
 
-      // Return full story for authorized users
-      res.json({
-        success: true,
-        story
-      });
-
-    } catch (jwtError) {
-      return res.status(403).json({ 
+    // Public readers receive only published chapters
+    const hasPublishedChapters = story.chapters.some(ch => ch.published);
+    if (!hasPublishedChapters) {
+      return res.status(403).json({
         success: false,
-        message: 'This story has no published content' 
+        message: 'This story has no published content'
       });
     }
+
+    const publicStory = {
+      ...story.toObject(),
+      chapters: story.chapters.filter(ch => ch.published)
+    };
+
+    return res.json({
+      success: true,
+      story: publicStory
+    });
 
   } catch (error) {
     console.error('❌ Error fetching story:', error);
@@ -227,7 +241,14 @@ router.get('/:id', async (req, res) => {
 router.put('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+    const allowedUpdates = {};
+    const editableFields = ['title', 'description', 'category', 'language', 'cover', 'chapters', 'publishedChapters'];
+
+    for (const field of editableFields) {
+      if (req.body[field] !== undefined) {
+        allowedUpdates[field] = req.body[field];
+      }
+    }
 
     // Find the story and verify ownership/collaboration
     const story = await Story.findById(id);
@@ -238,13 +259,8 @@ router.put('/:id', authenticateToken, async (req, res) => {
       });
     }
 
-    // Check if user has edit access (owner or collaborator)
-    const isOwner = story.author.toString() === req.user.id;
-    const isCollaborator = story.collaborators && story.collaborators.some(
-      collab => collab.user && collab.user.toString() === req.user.id
-    );
-
-    if (!isOwner && !isCollaborator) {
+    // Owners and editor collaborators may update story content
+    if (!canEditStory(story, req.user.id)) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to update this story'
@@ -254,7 +270,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
     // Update the story directly with all provided fields
     const updatedStory = await Story.findByIdAndUpdate(
       id,
-      updates,
+      allowedUpdates,
       { new: true, runValidators: true }
     ).populate('author', 'username firstName lastName');
 
@@ -282,8 +298,31 @@ router.put('/:id', authenticateToken, async (req, res) => {
 });
 
 // Update story cover
-router.put('/:id/cover', authenticateToken, upload.single('cover'), async (req, res) => {
+router.put('/:id/cover', authenticateToken, (req, res, next) => {
+  upload.single('cover')(req, res, (error) => {
+    if (!error) return next();
+
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        success: false,
+        message: 'Cover image must be smaller than 5 MB'
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to upload cover image'
+    });
+  });
+}, async (req, res) => {
   try {
+    if (!isCloudinaryConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Cover uploads are not configured on the server'
+      });
+    }
+
     const { id } = req.params;
     
     if (!req.file) {
@@ -539,11 +578,16 @@ router.put('/:id/publish', authenticateToken, async (req, res) => {
     }
 
     // Update chapters publish status
-    story.chapters = story.chapters.map((chapter, idx) => ({
-      ...chapter,
-      published: publishedChapters.includes(idx),
-      publishedAt: publishedChapters.includes(idx) ? new Date() : chapter.publishedAt
-    }));
+    // Update chapter publish status while preserving each chapter's MongoDB _id
+    story.chapters.forEach((chapter, idx) => {
+      const isPublished = publishedChapters.includes(idx);
+      chapter.published = isPublished;
+      if (isPublished) {
+        chapter.publishedAt = chapter.publishedAt || new Date();
+      } else {
+        chapter.publishedAt = undefined;
+      }
+    });
 
     // Update story publish status
     story.published = story.chapters.some(ch => ch.published);
@@ -833,6 +877,41 @@ router.post('/:id/unlike', authenticateToken, async (req, res) => {
     res.json({ success: true, likes: story.likes.length });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to unlike story', error: err.message });
+  }
+});
+
+// Delete a story (owner only)
+router.delete('/:id', authenticateToken, async (req, res) => {
+  try {
+    const story = await Story.findById(req.params.id);
+
+    if (!story) {
+      return res.status(404).json({
+        success: false,
+        message: 'Story not found'
+      });
+    }
+
+    if (story.author.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the story owner can delete this story'
+      });
+    }
+
+    await Story.findByIdAndDelete(req.params.id);
+
+    res.json({
+      success: true,
+      message: 'Story deleted successfully'
+    });
+  } catch (error) {
+    console.error('❌ Error deleting story:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete story',
+      error: error.message
+    });
   }
 });
 

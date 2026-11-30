@@ -11,26 +11,31 @@ const HorizontalScrollSection = ({ title, stories }) => {
   if (!stories || stories.length === 0) return null;
 
   return (
-    <section className="py-10">
+    <section className="py-8">
       <div className="container-custom">
-        <h2 className="text-2xl font-bold text-storypad-dark mb-4">{title}</h2>
-        <div className="flex space-x-4 overflow-x-auto scrollbar-hide pb-2">
+        <div className="mb-5 flex items-end justify-between">
+          <div>
+            <p className="muted-heading">Explore</p>
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-950">{title}</h2>
+          </div>
+        </div>
+        <div className="flex gap-5 overflow-x-auto pb-6 scrollbar-hide">
           {stories.map((story) => (
             <Link
               key={story._id || story.id} // ✅ key בטוח
               to={`/story/${story._id || story.id}`}
-              className="min-w-[200px] max-w-[200px] bg-white rounded shadow hover:shadow-lg transition-shadow"
+              className="book-cover min-w-[210px] max-w-[210px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white"
             >
               <img
                 src={story.cover || "https://via.placeholder.com/200x160?text=No+Cover"}
                 alt={story.title || "Untitled"}
-                className="w-full h-40 object-cover rounded-t"
+                className="w-full h-40 object-cover rounded-t-lg"
               />
-              <div className="p-3">
-                <h3 className="font-semibold text-storypad-dark truncate">
+              <div className="p-4">
+                <h3 className="font-semibold text-slate-950 truncate">
                   {story.title || "Untitled"}
                 </h3>
-                <p className="text-sm text-storypad-text-light truncate">
+                <p className="text-sm text-slate-600 truncate">
                   by {
                     typeof story.author === 'string'
                       ? "Author"

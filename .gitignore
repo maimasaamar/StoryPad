@@ -2,6 +2,15 @@
 logs
 *.log
 
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
 # OS files
 .DS_Store
 *.suo
@@ -17,4 +26,3 @@ logs
 
 # Root level dependencies (if using concurrently)
 node_modules
-package-lock.json

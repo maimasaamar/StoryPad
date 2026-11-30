@@ -3,10 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import CollaborationPanel from '../components/CollaborationPanel';
 import CollaborativeEditor from '../components/CollaborativeEditor';
 import PublishModal from '../components/PublishModal';
+import fallbackCover from '../assets/profileimage.png';
 
-const DEFAULT_COVER = '/api/default-cover';
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const DEFAULT_COVER = `${API_BASE_URL}/api/stories/default-cover`;
+const LOCAL_FALLBACK_COVER = fallbackCover;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const WritePage = () => {
   // Route and navigation
@@ -158,9 +160,12 @@ const WritePage = () => {
         body: formData
       });
 
-      if (!response.ok) throw new Error('Failed to update cover');
-
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update cover');
+      }
+
       if (data.success) {
         const newCoverUrl = data.coverUrl || data.cover || data.url || data.secure_url || data.path;
         console.log('New cover URL:', newCoverUrl);
@@ -256,6 +261,7 @@ const WritePage = () => {
         ...(story || {}),
         cover: coverImage, // ADD THIS LINE - preserve the current cover image
         chapters: chapters.map(ch => ({
+          ...(ch._id ? { _id: ch._id } : {}),
           title: ch.title,
           content: ch.content,
           published: ch.published || false
@@ -328,6 +334,35 @@ const WritePage = () => {
       if (!token) {
         navigate('/login');
         return;
+      }
+
+      // Added chapters only exist in React until they are saved
+      const saveResponse = await fetch(`${API_BASE_URL}/api/stories/${storyId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...(story || {}),
+          cover: coverImage,
+          chapters: chapters.map(ch => ({
+            ...(ch._id ? { _id: ch._id } : {}),
+            title: ch.title,
+            content: ch.content,
+            published: ch.published || false
+          }))
+        })
+      });
+
+      if (!saveResponse.ok) throw new Error('Failed to save chapters before publishing');
+
+      const saveData = await saveResponse.json();
+      if (saveData.success) {
+        setStory(saveData.story);
+        if (saveData.story.chapters?.length) {
+          setChapters(saveData.story.chapters);
+        }
       }
 
       const response = await fetch(`${API_BASE_URL}/api/stories/${storyId}/publish`, {
@@ -423,8 +458,14 @@ const WritePage = () => {
                     alt={story.title || 'Story cover'}
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      console.log('Image failed to load, using default');
-                      e.target.src = DEFAULT_COVER;
+                      e.currentTarget.onerror = null;
+
+                      if (e.currentTarget.src !== new URL(LOCAL_FALLBACK_COVER, window.location.origin).href) {
+                        e.currentTarget.src = LOCAL_FALLBACK_COVER;
+                        return;
+                      }
+
+                      e.currentTarget.style.display = 'none';
                     }}
                   />
                   {isOwner && (
@@ -646,7 +687,7 @@ const WritePage = () => {
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
                 transition-colors flex items-center space-x-2"
               onClick={() => handleSave(false)}
-              disabled={saveStatus === 'saving' || story?.completed}
+              disabled={saveStatus === 'saving'}
             >
               {saveStatus === 'saving' ? (
                 <>
@@ -666,7 +707,7 @@ const WritePage = () => {
                 className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 
                   transition-colors flex items-center space-x-2"
                 onClick={() => setShowPublishModal(true)}
-                disabled={!storyId || storyId === 'new' || loading || story?.completed}
+                disabled={!storyId || storyId === 'new' || loading}
               >
                 <span>📚</span>
                 <span>Publish Chapters</span>
@@ -678,7 +719,7 @@ const WritePage = () => {
                 className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 
                   transition-colors flex items-center space-x-2"
                 onClick={handleComplete}
-                disabled={!storyId || storyId === 'new' || loading || story?.completed}
+                disabled={!storyId || storyId === 'new' || loading}
               >
                 <span>✅</span>
                 <span>Complete Story</span>

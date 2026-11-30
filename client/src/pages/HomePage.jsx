@@ -64,25 +64,29 @@ if (data.success) {
   return (
     <div>
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-storypad-primary to-storypad-dark text-white py-16">
+      <section className="relative isolate overflow-hidden bg-slate-950 py-20 text-white sm:py-24">
+        <div className="absolute inset-0 -z-10 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 15% 20%, #6366f1 0, transparent 28%), radial-gradient(circle at 85% 30%, #0ea5e9 0, transparent 24%), linear-gradient(135deg, transparent 65%, rgba(245,158,11,.18))' }} />
         <div className="container-custom">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">Discover Stories That Move You</h1>
-          <p className="text-xl mb-6">
-            StoryPad is the home for great stories and the people who write them. Join our community of storytellers.
-          </p>
-          <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
+          <div className="max-w-3xl">
+            <p className="mb-5 inline-flex rounded-full border border-white/10 bg-white/10 px-4 py-2 text-sm font-semibold text-indigo-100 backdrop-blur">Where stories become communities</p>
+            <h1 className="text-5xl font-black leading-[1.02] tracking-tight sm:text-6xl">Discover stories.<br /><span className="text-indigo-300">Create worlds.</span></h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300 sm:text-xl">
+              Read remarkable fiction, share your imagination, and write alongside a community of storytellers.
+            </p>
+          </div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={handleStartWriting}
-              className="bg-storypad-accent hover:bg-opacity-90 text-white px-6 py-3 rounded-lg font-medium text-center"
+              className="btn-accent px-6 py-3"
             >
-              Start Writing
+              Start writing
             </button>
-            <Link to="/browse" className="bg-white text-storypad-primary px-6 py-3 rounded-lg font-medium text-center">
-              Start Reading
+            <Link to="/browse" className="btn-secondary border-white/10 bg-white/10 px-6 py-3 text-white hover:bg-white hover:text-slate-950">
+              Explore stories
             </Link>
           </div>
           {showOptions && (
-            <div className="mt-6 bg-white rounded-lg shadow-lg p-6 flex flex-col space-y-4 text-storypad-dark">
+            <div className="mt-6 flex max-w-md flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-950/20 text-slate-900">
               <button className="btn-primary" onClick={() => navigate("/newWrite")}>
                 Start a new story
               </button>

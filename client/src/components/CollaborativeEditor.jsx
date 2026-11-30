@@ -16,6 +16,7 @@ const CollaborativeEditor = ({
   const [socket, setSocket] = useState(null);
   const [activeUsers, setActiveUsers] = useState([]);
   const [cursors, setCursors] = useState(new Map());
+  const [collaborationRole, setCollaborationRole] = useState(null);
   const textareaRef = useRef(null);
   const isRemoteChange = useRef(false);
 
@@ -40,9 +41,11 @@ const CollaborativeEditor = ({
 
     console.log('🔌 Connecting to Socket.IO...', { storyId, currentUser });
 
-    // Connect to WebSocket
+    // Connect to WebSocket with the same JWT used by REST APIs
+    const token = localStorage.getItem('token');
     const newSocket = io(SOCKET_URL, {
-      transports: ['websocket', 'polling']
+      transports: ['websocket', 'polling'],
+      auth: { token }
     });
     
     setSocket(newSocket);
@@ -54,14 +57,22 @@ const CollaborativeEditor = ({
       // Join the story room
       newSocket.emit('join-story', {
         storyId,
-        username: currentUser.username,
-        userId: currentUser.id
+        username: currentUser.username
       });
     });
 
     // Handle connection errors
     newSocket.on('connect_error', (error) => {
       console.error('❌ Socket.IO connection error:', error);
+    });
+
+    newSocket.on('joined-story', ({ role }) => {
+      setCollaborationRole(role);
+    });
+
+    newSocket.on('join-error', ({ message }) => {
+      console.error('❌ Story collaboration access denied:', message);
+      setCollaborationRole(null);
     });
 
     // Listen for text changes from other users
@@ -124,6 +135,10 @@ const CollaborativeEditor = ({
 
   // Handle text changes
   const handleTextChange = (e) => {
+    if (collaborationRole === 'viewer') {
+      return;
+    }
+
     const newValue = e.target.value;
     onChange(newValue);
 
@@ -180,6 +195,7 @@ const CollaborativeEditor = ({
           rows={15}
           placeholder={placeholder}
           value={value}
+          disabled={collaborationRole === 'viewer'}
           onChange={handleTextChange}
           onSelect={handleCursorChange}
           onKeyUp={handleCursorChange}

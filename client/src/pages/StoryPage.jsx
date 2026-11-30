@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
+import fallbackCover from '../assets/profileimage.png';
 
 const StoryPage = () => {
   const { id } = useParams();
@@ -22,13 +23,17 @@ const StoryPage = () => {
   useEffect(() => {
     const fetchStory = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/stories/${id}`);
-        
-        if (!response.ok) {
-          throw new Error('Story not found');
-        }
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE_URL}/api/stories/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
 
         const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Story not found');
+        }
+
         if (data.success) {
           setStory(data.story);
           // Set first published chapter as current
@@ -249,77 +254,88 @@ const StoryPage = () => {
   return (
     <div className="bg-gray-50 min-h-screen pb-12">
       {/* Story Header */}
-      <div className="relative">
-        <div className="h-80 w-full overflow-hidden">
+      <section className="relative isolate flex min-h-[420px] items-center overflow-hidden bg-slate-950 py-8 sm:py-10 lg:min-h-[460px]">
+        {story.cover && (
           <img
             src={story.cover}
-            alt={story.title}
-            className="w-full h-full object-cover"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-[-24px] h-[calc(100%+48px)] w-[calc(100%+48px)] scale-105 object-cover blur-md"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = fallbackCover;
+            }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-        </div>
+        )}
 
-        <div className="container-custom relative -mt-40 z-10 pb-6">
-          <div className="flex flex-col md:flex-row gap-6">
-            <div className="w-full md:w-1/3 lg:w-1/4">
-              <div className="bg-white rounded-lg overflow-hidden shadow-lg">
+        <div className="absolute inset-0 bg-slate-950/55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/75 to-slate-950/35" />
+
+        <div className="container-custom relative z-10">
+          <div className="flex flex-col items-center gap-6 md:flex-row md:items-center md:gap-8 lg:gap-10">
+            <div className="w-[190px] flex-shrink-0 sm:w-[220px] md:w-[230px] lg:w-[250px]">
+              <div className="aspect-[2/3] overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl shadow-black/40">
                 <img
-                  src={story.cover}
+                  src={story.cover || fallbackCover}
                   alt={story.title}
-                  className="w-full h-64 object-cover"
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = fallbackCover;
+                  }}
                 />
               </div>
             </div>
 
-            <div className="w-full md:w-2/3 lg:w-3/4 text-white">
-              <h1 className="text-3xl md:text-4xl font-bold mb-2">{story.title}</h1>
+            <div className="w-full max-w-3xl text-center text-white md:text-left">
+              <h1 className="text-3xl font-black leading-tight tracking-tight drop-shadow-lg sm:text-4xl md:text-5xl">
+                {story.title}
+              </h1>
 
-              <div className="flex items-center mb-4">
-                <div>
-                  <span className="block font-medium">by {story.author.username}</span>
-                  <span className="text-sm opacity-80">
-                    {story.chapters.length} chapters • {publishedChapters.length} published
-                  </span>
-                </div>
+              <div className="mt-3 flex flex-col items-center gap-1 text-sm text-slate-200 md:items-start">
+                <span className="font-semibold text-white">by {story.author.username}</span>
+                <span className="text-slate-300">
+                  {story.chapters.length} chapters • {publishedChapters.length} published
+                </span>
               </div>
 
-              <div className="flex flex-wrap gap-2 mb-4">
+              <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
                 {story.category.map((tag) => (
                   <span
                     key={tag}
-                    className="bg-blue-600 text-white text-xs px-3 py-1 rounded-full"
+                    className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white backdrop-blur"
                   >
                     {tag}
                   </span>
                 ))}
               </div>
 
-              <p className="mb-4 text-gray-200">{story.description}</p>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-100 md:mx-0 md:text-lg">
+                {story.description}
+              </p>
 
-              <div className="flex space-x-4 text-sm">
-                <div className="flex items-center">
-                  <span className="mr-1">👁️</span>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm md:justify-start">
+                <div className="flex items-center rounded-full border border-white/10 bg-black/25 px-3 py-2 text-slate-100 backdrop-blur">
+                  <span className="mr-1.5">👁️</span>
                   {story.views || 0} Views
                 </div>
-                <div className="flex items-center">
-                  <span className="mr-1">🌐</span>
+                <div className="flex items-center rounded-full border border-white/10 bg-black/25 px-3 py-2 text-slate-100 backdrop-blur">
+                  <span className="mr-1.5">🌐</span>
                   {story.language}
                 </div>
-                <div className="flex items-center ml-4">
-                  <button
-                    onClick={handleLike}
-                    className={`flex items-center px-2 py-1 rounded ${liked ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-600'} hover:bg-red-200 transition`}
-                    title={liked ? 'Unlike' : 'Like'}
-                  >
-                    <span style={{fontSize: '1.2em', marginRight: 4}}>{liked ? '❤️' : '🤍'}</span>
-                    <span>{likes} Like{likes !== 1 ? 's' : ''}</span>
-                  </button>
-                </div>
+                <button
+                  onClick={handleLike}
+                  className={`flex items-center rounded-full border px-3 py-2 font-semibold transition ${liked ? 'border-red-300/40 bg-red-500/90 text-white hover:bg-red-600' : 'border-white/10 bg-black/25 text-white hover:bg-white/15'}`}
+                  title={liked ? 'Unlike' : 'Like'}
+                >
+                  <span className="mr-1.5 text-base">{liked ? '❤️' : '🤍'}</span>
+                  <span>{likes} Like{likes !== 1 ? 's' : ''}</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Story Content */}
       {publishedChapters.length > 0 ? (

@@ -34,8 +34,9 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-storypad-background flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-md p-8">
+    <div className="relative min-h-screen overflow-hidden bg-slate-950 flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+      <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #6366f1 0, transparent 30%), radial-gradient(circle at 80% 80%, #0ea5e9 0, transparent 28%)' }} />
+      <div className="relative max-w-md w-full rounded-3xl border border-white/10 bg-white p-6 shadow-2xl shadow-slate-950/30 sm:p-8">
         <div className="text-center mb-6">
           <Link to="/" className="inline-block">
             <span className="text-3xl font-bold text-storypad-primary">
@@ -59,19 +60,19 @@ const LoginPage = () => {
           <div className="space-y-4">
             <div>
               <label
-                htmlFor="email"
+                htmlFor="identifier"
                 className="block text-sm font-medium text-storypad-dark"
               >
-                Email address
+                Email or username
               </label>
               <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
+                id="identifier"
+                name="identifier"
+                type="text"
+                autoComplete="username"
                 required
                 className="input w-full mt-1"
-                placeholder="Enter your email"
+                placeholder="Enter your email or username"
               />
             </div>
             <div>

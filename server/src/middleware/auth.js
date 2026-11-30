@@ -1,6 +1,13 @@
 import jwt from 'jsonwebtoken';
+import dotenv from 'dotenv';
 
-export const SECRET_KEY = process.env.JWT_SECRET || 'your-secret-key';
+dotenv.config();
+
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is required');
+}
+
+export const SECRET_KEY = process.env.JWT_SECRET;
 
 export const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];

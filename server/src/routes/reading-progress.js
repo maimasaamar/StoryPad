@@ -78,11 +78,22 @@ router.get('/:storyId', authenticateToken, async (req, res) => {
   }
 });
 
+// Clear all reading progress for the authenticated user
+router.delete('/clear-all', authenticateToken, async (req, res) => {
+  try {
+    await ReadingProgress.deleteMany({ user: req.user.id });
+    res.json({ success: true, message: 'All reading progress cleared' });
+  } catch (err) {
+    console.error('Error clearing reading progress:', err);
+    res.status(500).json({ success: false, message: 'Failed to clear reading progress', error: err.message });
+  }
+});
+
 // Delete reading progress for a specific story (remove from library)
 router.delete('/:storyId', authenticateToken, async (req, res) => {
   try {
     const { storyId } = req.params;
-    
+
     const deletedProgress = await ReadingProgress.findOneAndDelete({
       user: req.user.id,
       story: storyId
@@ -96,16 +107,6 @@ router.delete('/:storyId', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error('Error deleting reading progress:', err);
     res.status(500).json({ success: false, message: 'Failed to remove story from library', error: err.message });
-  }
-});
-
-// Add this route temporarily to clear all reading progress
-router.delete('/clear-all', authenticateToken, async (req, res) => {
-  try {
-    await ReadingProgress.deleteMany({});
-    res.json({ success: true, message: 'All reading progress cleared' });
-  } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to clear reading progress' });
   }
 });
 

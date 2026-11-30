@@ -58,21 +58,20 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="navbar sticky top-0 z-50 bg-white border-b shadow-sm">
+    <nav className="navbar sticky top-0 z-50">
       <div className="container-custom">
-        <div className="flex justify-between items-center py-3">
-          {/* Logo */}
-          <Link to="/" className="flex items-center">
-            <span className="text-2xl font-bold text-storypad-primary">
-              Story<span className="text-storypad-accent">Pad</span>
+        <div className="flex h-16 items-center justify-between">
+          <Link to="/" className="group flex items-center gap-2" aria-label="StoryPad home">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-lg font-black text-white shadow-lg shadow-indigo-100 transition-transform group-hover:-rotate-3">S</span>
+            <span className="text-xl font-black tracking-tight text-slate-950">
+              Story<span className="text-indigo-600">Pad</span>
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex space-x-8">
-            <Link to="/browse" className="text-storypad-text hover:text-storypad-primary transition-colors">Browse</Link>
-            <Link to="/library" className="text-storypad-text hover:text-storypad-primary transition-colors flex items-center gap-1">My Library</Link>
-            <Link to="/mystories" className="text-storypad-text hover:text-storypad-primary transition-colors">My Stories</Link>
+          <div className="hidden items-center gap-1 rounded-2xl border border-slate-200/70 bg-slate-50 p-1 md:flex">
+            <Link to="/browse" className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm">Discover</Link>
+            <Link to="/library" className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm">My Library</Link>
+            <Link to="/mystories" className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-indigo-600 hover:shadow-sm">My Stories</Link>
           </div>
 
           {/* Desktop Auth/Profile Buttons */}

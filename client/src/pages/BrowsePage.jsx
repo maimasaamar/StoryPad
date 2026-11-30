@@ -128,13 +128,14 @@ const BrowsePage = () => {
   const searchResults = getSearchResults();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container-custom py-8">
+    <div className="min-h-screen bg-slate-50">
+      <div className="container-custom py-10 sm:py-14">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Discover Stories</h1>
-          <p className="text-gray-600 max-w-2xl mx-auto">
-            Explore amazing stories written by our community of writers
+        <div className="mb-9 text-center">
+          <p className="muted-heading">Find your next read</p>
+          <h1 className="page-heading mt-2">Discover Stories</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-slate-600">
+            Explore original worlds, fresh voices, and stories written by the StoryPad community.
           </p>
         </div>
 
@@ -146,9 +147,7 @@ const BrowsePage = () => {
               placeholder="Search stories by title or description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-6 py-4 pl-12 rounded-xl border border-gray-200 
-                focus:ring-2 focus:ring-blue-500 focus:border-transparent 
-                transition-all shadow-sm text-lg"
+              className="w-full rounded-2xl border border-slate-200 bg-white py-4 pl-12 pr-6 text-lg shadow-[0_16px_40px_-24px_rgba(15,23,42,0.25)] outline-none transition-all placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
             />
             <div className="absolute left-4 top-1/2 transform -translate-y-1/2">
               <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -213,7 +212,7 @@ const BrowsePage = () => {
         )}
 
         {/* Content Layout - Stories and Filters */}
-        <div className="flex gap-8">
+        <div className="flex flex-col gap-8 lg:flex-row">
           {/* Stories List - Left Side */}
           <div className="flex-1">
             <AnimatePresence>
@@ -262,8 +261,8 @@ const BrowsePage = () => {
                               }}
                             />
                             {/* Fallback Cover Design */}
-                            <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 
-                              flex flex-col justify-center items-center text-white p-4 text-center hidden">
+                            <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-violet-700
+                              flex-col justify-center items-center text-white p-4 text-center hidden">
                               <div className="text-sm font-bold mb-2 line-clamp-3">
                                 {story.title.toUpperCase()}
                               </div>
@@ -336,7 +335,7 @@ const BrowsePage = () => {
           </div>
 
           {/* Filters Panel - Right Side */}
-          <div className="w-80 flex-shrink-0">
+          <div className="w-full lg:w-80 lg:flex-shrink-0">
             <FiltersPanel
               filters={filters}
               setFilters={setFilters}

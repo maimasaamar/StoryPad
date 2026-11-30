@@ -102,9 +102,12 @@ const MyStoriesPage = () => {
   }, [navigate]);
 
   return (
-    <div className="container-custom py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">My Stories</h1>
+    <div className="container-custom py-10 sm:py-14">
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <p className="muted-heading">Writing desk</p>
+          <h1 className="page-heading mt-2">My Stories</h1>
+        </div>
         <Link to="/newwrite" className="btn-primary">
           ✍️ New Story
         </Link>
@@ -247,6 +250,27 @@ const MyStoriesPage = () => {
 // Story Card Component (for owned stories)
 const StoryCard = ({ story }) => {
   const navigate = useNavigate();
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${story.title}"? This cannot be undone.`)) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/api/stories/${story._id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to delete story');
+      }
+
+      window.location.reload();
+    } catch (err) {
+      window.alert(err.message);
+    }
+  };
   
   return (
     <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow border border-gray-200">
@@ -275,28 +299,24 @@ const StoryCard = ({ story }) => {
         </div>
         
         <div className="flex gap-2">
-     {story.completed ? (
-        <button
-          onClick={() => navigate(`/story/${story._id}`)}
-          className="btn-secondary flex-1 text-sm"
-          disabled
-        >
-          ✅ Completed
-        </button>
-      ) : (
-        <button
-          onClick={() => navigate(`/write/${story._id}`)}
-          className="btn-primary flex-1 text-sm"
-        >
-          ✍️ Edit
-        </button>
-      )}
-      <button
-        onClick={() => navigate(`/story/${story._id}`)}
-        className="btn-secondary flex-1 text-sm"
-      >
-        👁️ View
-      </button>
+          <button
+            onClick={() => navigate(`/write/${story._id}`)}
+            className="btn-primary flex-1 text-sm"
+          >
+            ✍️ Edit
+          </button>
+          <button
+            onClick={() => navigate(`/story/${story._id}`)}
+            className="btn-secondary flex-1 text-sm"
+          >
+            👁️ View
+          </button>
+          <button
+            onClick={handleDelete}
+            className="inline-flex flex-1 items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            🗑️ Delete
+          </button>
         </div>
       </div>
     </div>
